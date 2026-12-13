@@ -189,8 +189,8 @@ def fig_pipeline():
     old = plt.rcParams["font.weight"]
     plt.rcParams["font.weight"] = "bold"
     F = 9.4
-    fig, ax = plt.subplots(figsize=(7.4, 4.6))
-    ax.set_xlim(-0.005, 1.005); ax.set_ylim(0.06, 1); ax.axis("off")
+    fig, ax = plt.subplots(figsize=(7.4, 4.8))
+    ax.set_xlim(-0.02, 1.005); ax.set_ylim(0.03, 1); ax.axis("off")
     X = {"d": (0.0, 0.285), "m": (0.355, 0.29), "e": (0.715, 0.28)}
     for (x, w), t in zip(X.values(), ("DATA", "MODEL", "EVALUATION")):
         ax.text(x + w / 2, 0.99, t, ha="center", va="top", fontsize=F + 1.5, color=INK2)
@@ -206,14 +206,21 @@ def fig_pipeline():
     box(ax, x, yrow[1], w, H, "Official split\ntrain 78,184\nval 8,340\ntest 25,596", "#e3eefc", fs=F - 1.3, bold=True,
         r=0.015)
     put("d", 2, "984 expert boxes\n8 findings, test set\n(XAI audit only)", "#e3eefc")
+    box(ax, x, yrow[3], w, H, "External tests\nCheXpert (720)\nVinDr-CXR (15,000)", "#e3eefc", fs=F - 1.3, bold=True,
+        r=0.015)
     put("m", 0, "DINOv2 ViT-B/14\n+ 4 registers\n224 x 224 input", "#fdebd9")
     put("m", 1, "5 adaptation depths\nfrozen, LoRA, last 4,\nlast 8, full; 3 seeds", "#fdebd9")
     put("m", 2, "MLP head on\n[CLS | mean patch]\n14 sigmoid outputs", "#fdebd9")
-    put("m", 3, "Frozen-feature\nbaselines: logistic\nregression, XGBoost", "#eeeeee")
-    put("e", 0, "Discrimination\nAUROC, AUPRC\npatient bootstrap", "#e6f4ea")
-    put("e", 1, "Calibration and\noperating points\nECE, alert burden", "#e6f4ea")
-    put("e", 2, "Explainability\n5 XAI methods\nvs expert boxes", "#e6f4ea")
-    put("e", 3, "Subgroups\nsex, age group,\nview (PA / AP)", "#e6f4ea")
+    x3, w3 = X["m"]
+    box(ax, x3, yrow[3], w3, H, "Baselines: LR, XGBoost\nRAD-DINO, DINOv3,\nBiomedCLIP; fusion", "#eeeeee", fs=F - 1.3,
+        bold=True, r=0.015)
+    def pute(i, text):
+        x, w = X["e"]
+        box(ax, x, yrow[i], w, H, text, "#e6f4ea", fs=F - 1.3, bold=True, r=0.015)
+    pute(0, "Discrimination\nAUROC, AUPRC,\nbootstrap, TOST")
+    pute(1, "Calibration\nalert burden,\ndecision curves")
+    pute(2, "Explainability\n5 methods vs boxes,\nsanity check")
+    pute(3, "Robustness\nsubgroups, drains,\nexternal test")
     c = lambda i: yrow[i] + H / 2  # noqa: E731
     line = dict(color="#555555", lw=1.1, solid_capstyle="butt")
     # vertical flow inside DATA and MODEL columns
@@ -236,13 +243,23 @@ def fig_pipeline():
     for i in range(4):
         arrow(ax, bx2, c(i), X["e"][0] - 0.002, c(i))
     # expert boxes -> explainability: dashed route below the model column
-    yb = yrow[3] - 0.035
     dl = dict(color="#8a8a8a", lw=1.0, ls=(0, (3, 2)))
-    ax.plot([X["d"][0] + X["d"][1] / 2] * 2, [yrow[2], yb], **dl)
-    ax.plot([X["d"][0] + X["d"][1] / 2, 0.70], [yb, yb], **dl)
-    ax.plot([0.70, 0.70], [yb, c(2) - 0.03], **dl)
-    ax.add_patch(FancyArrowPatch((0.70, c(2) - 0.03), (X["e"][0] - 0.002, c(2) - 0.03), arrowstyle="-|>",
-                                 mutation_scale=9, lw=1.0, color="#8a8a8a", ls="--"))
+    da = dict(arrowstyle="-|>", mutation_scale=9, lw=1.0, color="#8a8a8a", ls="--")
+    # external tests -> robustness (inference only)
+    yb = yrow[3] - 0.03
+    xc = X["d"][0] + X["d"][1] / 2
+    ax.plot([xc, xc], [yrow[3], yb], **dl)
+    ax.plot([xc, 0.695], [yb, yb], **dl)
+    ax.plot([0.695, 0.695], [yb, c(3) - 0.035], **dl)
+    ax.add_patch(FancyArrowPatch((0.695, c(3) - 0.035), (X["e"][0] - 0.002, c(3) - 0.035), **da))
+    # expert boxes -> explainability: route along the left margin and below everything
+    yb2 = yb - 0.035
+    xl = X["d"][0] - 0.012
+    ax.plot([X["d"][0], xl], [c(2), c(2)], **dl)
+    ax.plot([xl, xl], [c(2), yb2], **dl)
+    ax.plot([xl, 0.706], [yb2, yb2], **dl)
+    ax.plot([0.706, 0.706], [yb2, c(2) - 0.035], **dl)
+    ax.add_patch(FancyArrowPatch((0.706, c(2) - 0.035), (X["e"][0] - 0.002, c(2) - 0.035), **da))
     save(fig, "F1_pipeline")
     plt.rcParams["font.weight"] = old
 
@@ -346,6 +363,40 @@ def fig_external():
     ax.legend(frameon=False, fontsize=8, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout()
     save(fig, "F13_external")
+
+
+def fig_fusion():
+    """Figure 15: (A) frozen encoders and DINOv2+RAD-DINO fusion; (B) macro AUROC vs late-fusion weight on DINOv2."""
+    T = ROOT / "paper" / "tables"
+    t = pd.read_csv(T / "T12_encoders_fusion.csv")
+    cv = pd.read_csv(T / "T12d_fusion_weight_curves.csv")
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.4, 3.1), gridspec_kw={"width_ratios": [1.05, 1]})
+    lab = {"DINOv2 frozen": "DINOv2", "DINOv3 frozen": "DINOv3", "BiomedCLIP frozen": "BiomedCLIP",
+           "RAD-DINO frozen": "RAD-DINO", "Feature fusion DINOv2+RAD-DINO (frozen)": "Feature fusion",
+           "Late fusion DINOv2 frozen + RAD-DINO frozen": "Late fusion"}
+    q = t[t.model.isin(lab)].reset_index(drop=True)
+    y = np.arange(len(q))[::-1]
+    col = ["#8a8a8a" if "fusion" not in m.lower() else ORANGE for m in q.model]
+    a.errorbar(q.auroc, y, xerr=[q.auroc - q.lo, q.hi - q.auroc], fmt="none", ecolor="#555555", elinewidth=1, capsize=2)
+    a.scatter(q.auroc, y, c=col, s=36, zorder=3)
+    for yi, v, h in zip(y, q.auroc, q.hi):
+        a.text(h + 0.002, yi, f"{v:.3f}", va="center", fontsize=8)
+    a.set_yticks(y); a.set_yticklabels([lab[m] for m in q.model], fontsize=8.5)
+    a.set_xlabel("Macro AUROC (NIH test)"); a.set_xlim(0.74, 0.84)
+    a.set_title("A  Frozen encoders", loc="left", fontsize=9.5, fontweight="bold")
+    a.grid(axis="x", color="#e5e5e5", lw=0.8); a.set_axisbelow(True); a.spines[["top", "right"]].set_visible(False)
+    for pair, c, nm in (("frozen", "#a9c9f2", "DINOv2 frozen"), ("partial_k8_s0", "#257de0", "DINOv2 last 8"),
+                        ("full_s0", "#0b3f80", "DINOv2 full")):
+        d = cv[cv.pair == pair]
+        b.plot(d.w, d.test, color=c, lw=2, label=nm)
+        w = d.w.iloc[int(np.argmax(d.val.to_numpy()))]
+        b.scatter([w], [d.test[d.w == w].iloc[0]], color=c, edgecolor="black", s=36, zorder=4)
+    b.set_xlabel("Weight $w$ on DINOv2 (0 = RAD-DINO only)"); b.set_ylabel("Macro AUROC (NIH test)")
+    b.set_title("B  Late fusion with frozen RAD-DINO", loc="left", fontsize=9.5, fontweight="bold")
+    b.grid(color="#e5e5e5", lw=0.8); b.set_axisbelow(True); b.spines[["top", "right"]].set_visible(False)
+    b.legend(frameon=False, fontsize=8, loc="lower center")
+    fig.tight_layout()
+    save(fig, "F15_fusion")
 
 
 # ============================================================================ F7 ROC per finding
