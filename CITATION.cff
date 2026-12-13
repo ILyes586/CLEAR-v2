@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this code or these predictions, please cite the paper."
+title: "CLEAR v2: adaptation depth, calibration, alert burden and box-level explainability of DINOv2 on ChestX-ray14"
+type: software
+license: MIT
+authors:
+  - family-names: Rejeb
+    given-names: Ilyes
+    orcid: "https://orcid.org/0009-0000-9716-886X"
+  - family-names: Ben Belgacem
+    given-names: Jihed
+    orcid: "https://orcid.org/0009-0005-4391-3963"
+  - family-names: Naily
+    given-names: Rehab
+    orcid: "https://orcid.org/0009-0007-5338-4131"
+  - family-names: Zaied
+    given-names: Mourad
+    orcid: "https://orcid.org/0009-0005-1466-9957"

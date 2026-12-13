@@ -1,0 +1,4 @@
+Threshold rule (val.),Mean sens.,Mean spec.,Mean PPV,Alerts / image,True findings / image
+Max F1,0.46,0.89,0.29,1.96,1.06
+Youden J,0.82,0.64,0.15,5.44,1.06
+Sensitivity $\geq$ 0.90,0.91,0.45,0.12,8.06,1.06

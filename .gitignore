@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+_kaggle_logs/
+kaggle.json
+*.pt
+.env

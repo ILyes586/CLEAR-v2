@@ -1,0 +1,12 @@
+torch>=2.4
+timm>=1.0.15
+safetensors
+huggingface_hub
+open_clip_torch  # only for the BiomedCLIP comparator
+numpy
+pandas
+scipy
+scikit-learn
+xgboost
+matplotlib
+pillow

@@ -1,0 +1,7 @@
+Compared with full FT,$\Delta$ macro AUROC [95% CI],p (bootstrap)
+Partial (last 8 blocks),"0.0024 [-0.0006, 0.0057]",0.12
+LoRA (r=8),"0.0037 [0.0007, 0.0067]",0.02
+Partial (last 4 blocks),"0.0060 [0.0030, 0.0093]",<0.001
+Frozen + MLP head,"0.0604 [0.0557, 0.0652]",<0.001
+Logistic regression (frozen feat.),"0.0696 [0.0645, 0.0749]",<0.001
+XGBoost (frozen feat.),"0.0965 [0.0909, 0.1027]",<0.001
