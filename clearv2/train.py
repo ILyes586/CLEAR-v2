@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -126,8 +127,20 @@ def run_training(cfg: dict, df: pd.DataFrame, cache_path, out_dir) -> dict:
             opt, lambda s: (s + 1) / max(warm, 1) if s < warm else 0.5 * (1 + math.cos(math.pi * (s - warm) / max(steps - warm, 1))))
         scaler = torch.amp.GradScaler(enabled=cfg["amp"] and device.type == "cuda")
         trainable = [p for p in model.parameters() if p.requires_grad]
-        best, bad = -1, 0
-        for ep in range(cfg["epochs"]):
+        best, bad, start = -1, 0, 0
+        ck = out / "last.pt"  # per-epoch checkpoint: an interrupted run (e.g. Colab) resumes after the last epoch
+        if ck.exists():
+            c = torch.load(ck, map_location=device, weights_only=False)
+            model.load_state_dict(c["model"]); opt.load_state_dict(c["opt"]); sched.load_state_dict(c["sched"])
+            scaler.load_state_dict(c["scaler"]); torch.set_rng_state(c["rng"])
+            if torch.cuda.is_available() and c.get("cuda_rng") is not None:
+                torch.cuda.set_rng_state_all(c["cuda_rng"])
+            best, bad, start, history = c["best"], c["bad"], c["epoch"], c["history"]
+            t0 -= c["minutes"] * 60
+            print(f"  resumed after epoch {start} (best val {best:.4f})", flush=True)
+        for ep in range(start, cfg["epochs"]):
+            if bad >= cfg["patience"]:
+                break
             net.train()
             tot, n = 0.0, 0
             for x, y in tl:
@@ -152,10 +165,17 @@ def run_training(cfg: dict, df: pd.DataFrame, cache_path, out_dir) -> dict:
                 torch.save({k: v for k, v in model.state_dict().items()}, out / "best.pt")
             else:
                 bad += 1
-                if bad >= cfg["patience"]:
-                    print("  arrêt anticipé")
-                    break
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                        "scaler": scaler.state_dict(), "rng": torch.get_rng_state(),
+                        "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+                        "best": best, "bad": bad, "epoch": ep + 1, "history": history,
+                        "minutes": (time.time() - t0) / 60}, out / "last.tmp")
+            os.replace(out / "last.tmp", ck)
+            if bad >= cfg["patience"]:
+                print("  arrêt anticipé")
+                break
         model.load_state_dict(torch.load(out / "best.pt", map_location=device))
+        ck.unlink(missing_ok=True)
         logits = {}
         for name, d in (("val", va), ("test", te)):
             dl = _loader(cache_path, d["cache_row"].to_numpy(), Y(d), cfg["img_size"], False, cfg["batch_size"] * 2, cfg["num_workers"], False)
